@@ -58,5 +58,6 @@ function gate_footer(): void
 </div>
 </body>
 </html>
+<!-- deploy-check: 2026-12-16 auto-deploy test -->
 <?php
 }
