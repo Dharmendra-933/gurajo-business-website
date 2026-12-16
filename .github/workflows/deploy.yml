@@ -1,12 +1,10 @@
-# Deploys the site to Hostinger over FTP on every push to main.
-# Only changed files are uploaded. data/ (the live database and logs) is never touched.
+# Deploys the site to Hostinger over SSH (rsync) on every push to main.
 #
-# Required repository secrets (GitHub → Settings → Secrets and variables → Actions):
-#   FTP_SERVER     e.g. ftp.gurajoparis.com or the IP shown in hPanel → Files → FTP Accounts
-#   FTP_USERNAME   the FTP username from hPanel
-#   FTP_PASSWORD   the FTP password
-#   FTP_SERVER_DIR the website folder on the server, ending in a slash,
-#                  e.g. /domains/business.gurajoparis.com/public_html/
+# - Only changed files are uploaded.
+# - Nothing on the server is ever deleted (no --delete), so photos uploaded from the admin panel stay.
+# - data/ (live SQLite database + logs) and server-only files are never touched.
+#
+# Required repository secret: SSH_PRIVATE_KEY (the deploy key whose public half is in hPanel → SSH Access → SSH keys).
 name: Deploy to Hostinger
 
 on:
@@ -18,33 +16,51 @@ concurrency:
   group: deploy-hostinger
   cancel-in-progress: false
 
+env:
+  SSH_HOST: 72.62.225.47
+  SSH_PORT: "65002"
+  SSH_USER: u320254228
+  DEPLOY_PATH: domains/gurajoparis.com/public_html/business/
+  SSH_KNOWN_HOST: "[72.62.225.47]:65002 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9c1h8HM3WjlBpodgi4U9QuruTmdo5rYuPxVZRUgJdn"
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      HAS_SECRETS: ${{ secrets.FTP_SERVER != '' && secrets.FTP_USERNAME != '' && secrets.FTP_PASSWORD != '' && secrets.FTP_SERVER_DIR != '' }}
     steps:
-      - name: Skip when FTP secrets are not set
-        if: env.HAS_SECRETS != 'true'
-        run: echo "::warning::FTP secrets are not set yet, so nothing was deployed."
-
       - uses: actions/checkout@v4
-        if: env.HAS_SECRETS == 'true'
+
+      - name: Set up SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SSH_PRIVATE_KEY" ]; then echo "::error::SSH_PRIVATE_KEY secret is not set"; exit 1; fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOST" > ~/.ssh/known_hosts
 
       - name: Upload changed files
-        if: env.HAS_SECRETS == 'true'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: ${{ secrets.FTP_SERVER_DIR }}
-          protocol: ftps
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .github/**
-            data/**
-            **/.DS_Store
-            README.md
-            start-server.command
+        run: |
+          rsync -rlcvz --chmod=D755,F644 \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT -o StrictHostKeyChecking=yes" \
+            --exclude '.git/' \
+            --exclude '.github/' \
+            --exclude '.gitignore' \
+            --exclude '.DS_Store' \
+            --exclude '/data/' \
+            --exclude '/.private/' \
+            --exclude '/business/' \
+            --exclude '/default.php' \
+            --exclude '/README.md' \
+            --exclude '/start-server.command' \
+            ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH"
+
+      - name: Check the live site responds
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://business.gurajoparis.com/login.php)
+          echo "login.php returned HTTP $code"
+          [ "$code" = "200" ]
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

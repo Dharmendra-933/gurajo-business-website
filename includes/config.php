@@ -15,7 +15,7 @@ return [
     // Leave empty to auto-detect (works in a sub-folder too). Example: '/b2b'
     'base_path'  => '',
     // Full public URL, used in e-mails. Example: 'https://business.gurajoparis.com'
-    'site_url'   => getenv('SITE_URL') ?: '',
+    'site_url'   => getenv('SITE_URL') ?: 'https://business.gurajoparis.com',
 
     'db' => [
         'driver'      => getenv('DB_DRIVER') ?: 'sqlite',          // 'sqlite' or 'mysql'
@@ -77,6 +77,6 @@ return [
         'admin_idle_timeout'   => 3600,   // admin panel: signed out after 1 hour idle
         'login_max_attempts'   => 5,
         'login_window'         => 900,    // seconds
-        'force_https'          => false,  // set true in production behind HTTPS
+        'force_https'          => true,  // set true in production behind HTTPS
     ],
 ];
