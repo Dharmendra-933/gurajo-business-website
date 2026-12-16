@@ -1,0 +1,54 @@
+# ---- Gurajo Paris Business — Apache hardening ------------------------------
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+# Block hidden files (.git, .env, .htaccess…)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Block data/config/backup files anywhere
+<FilesMatch "\.(sqlite|sqlite-wal|sqlite-shm|sql|log|md|ini|lock|bak|sh|command|dist|json)$">
+    Require all denied
+</FilesMatch>
+<Files "router.php">
+    Require all denied
+</Files>
+
+# Private folders also carry their own "Require all denied" .htaccess.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(includes|data|bin)(/|$) - [F,L]
+    # Uncomment once HTTPS is live:
+    # RewriteCond %{HTTPS} !=on
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+ErrorDocument 404 /404.php
+
+# Long cache for static assets (URLs are versioned by file time)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always unset X-Powered-By
+    # Keep the whole site (pages, images, files) out of search engines. Remove this line to allow indexing.
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+</IfModule>
+
+# Never execute scripts uploaded into the images folder
+<IfModule mod_php.c>
+    php_flag expose_php Off
+    php_value upload_max_filesize 10M
+    php_value post_max_size 64M
+    php_value max_file_uploads 20
+    php_value memory_limit 256M
+</IfModule>
