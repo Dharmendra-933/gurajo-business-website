@@ -1,0 +1,50 @@
+# Deploys the site to Hostinger over FTP on every push to main.
+# Only changed files are uploaded. data/ (the live database and logs) is never touched.
+#
+# Required repository secrets (GitHub → Settings → Secrets and variables → Actions):
+#   FTP_SERVER     e.g. ftp.gurajoparis.com or the IP shown in hPanel → Files → FTP Accounts
+#   FTP_USERNAME   the FTP username from hPanel
+#   FTP_PASSWORD   the FTP password
+#   FTP_SERVER_DIR the website folder on the server, ending in a slash,
+#                  e.g. /domains/business.gurajoparis.com/public_html/
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SECRETS: ${{ secrets.FTP_SERVER != '' && secrets.FTP_USERNAME != '' && secrets.FTP_PASSWORD != '' && secrets.FTP_SERVER_DIR != '' }}
+    steps:
+      - name: Skip when FTP secrets are not set
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::warning::FTP secrets are not set yet, so nothing was deployed."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_SECRETS == 'true'
+
+      - name: Upload changed files
+        if: env.HAS_SECRETS == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          protocol: ftps
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            data/**
+            **/.DS_Store
+            README.md
+            start-server.command
