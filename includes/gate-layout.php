@@ -31,11 +31,6 @@ function gate_header(string $title): void
 <div class="gate-shell">
   <aside class="gate-brand">
     <img class="gate-logo" src="<?= e(asset('images/logo.webp')) ?>" alt="<?= e(config('app_name')) ?>" width="1536" height="1024">
-    <div class="gate-brand-text">
-      <p class="gate-tag"><?= e(config('app_name') . ' ' . config('app_suffix')) ?></p>
-      <h2>Private trade portal</h2>
-      <p>Sign in with your approved account to view products, prices and place orders.</p>
-    </div>
     <ul class="gate-steps">
       <li><span>1</span> Create your account</li>
       <li><span>2</span> We review and approve it</li>
