@@ -1,0 +1,45 @@
+# Read-only: lists files on the Hostinger server that differ from (or are missing in) this repo.
+# Run it from GitHub → Actions → "Check server vs repo" → Run workflow. It never changes the server.
+name: Check server vs repo
+
+on:
+  workflow_dispatch:
+
+env:
+  SSH_HOST: 72.62.225.47
+  SSH_PORT: "65002"
+  SSH_USER: u320254228
+  DEPLOY_PATH: domains/gurajoparis.com/public_html/business/
+  SSH_KNOWN_HOST: "[72.62.225.47]:65002 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9c1h8HM3WjlBpodgi4U9QuruTmdo5rYuPxVZRUgJdn"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOST" > ~/.ssh/known_hosts
+
+      - name: Files on the server that differ from the repo (dry run)
+        run: |
+          rsync -rlcn --itemize-changes \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT -o StrictHostKeyChecking=yes" \
+            --exclude '/data/' --exclude '/.private/' --exclude '.DS_Store' \
+            "$SSH_USER@$SSH_HOST:$DEPLOY_PATH" ./ | grep -v '^\.d' | tee changes.txt || true
+          echo "Files that differ or exist only on the server: $(grep -c '^>f' changes.txt || true)"
+
+      - name: Recently modified files on the server (last 10 days)
+        run: |
+          ssh -i ~/.ssh/deploy_key -p $SSH_PORT $SSH_USER@$SSH_HOST \
+            "cd $DEPLOY_PATH && find . -type f -mtime -10 ! -path './data/*' -printf '%TY-%Tm-%Td %TH:%TM  %p\n' | sort -r | head -100"
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
