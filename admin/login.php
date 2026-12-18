@@ -74,7 +74,6 @@ $flashes = take_flashes();
       </div>
       <button class="btn btn-primary btn-block btn-lg" type="submit">Sign in</button>
     </form>
-    <p class="fine">Forgot your password? Ask the store admin to reset it, or run <code>php bin/create-admin.php</code> on the server.</p>
   </div>
   <a class="admin-login-back" href="<?= e(url('index.php')) ?>"><?= icon('chev-left') ?> Back to the store</a>
 </main>
