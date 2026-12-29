@@ -40,12 +40,15 @@ $men = category_by_slug('men');
 
 <div class="announce">
   <div class="container announce-inner">
-    <p><a href="tel:<?= e(config('contact.phone_href')) ?>"><?= icon('phone') ?> Call us: <?= e(config('contact.phone')) ?></a></p>
-    <p class="hide-sm"><a href="mailto:<?= e(config('contact.email')) ?>"><?= icon('mail') ?> <?= e(config('contact.email')) ?></a></p>
+    <a class="store-phone" href="tel:<?= e(config('contact.phone_href')) ?>"><?= icon('phone') ?> <?= e(config('contact.phone')) ?></a>
+    <p class="store-label">Wholesale Store</p>
+    <div class="store-contact">
+      <a class="store-email" href="mailto:<?= e(config('contact.email')) ?>"><?= icon('mail') ?> <?= e(config('contact.email')) ?></a>
     <?php if ($user): ?>
       <div class="announce-user"><span class="hide-sm">Hi, <?= e(explode(' ', (string)$user['name'])[0]) ?></span>
         <form method="post" action="<?= e(url('logout.php')) ?>"><?= csrf_field() ?><button type="submit"><?= icon('logout') ?> Sign out</button></form></div>
     <?php endif; ?>
+    </div>
   </div>
 </div>
 
@@ -53,6 +56,7 @@ $men = category_by_slug('men');
   <div class="container header-inner">
     <button class="icon-btn nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav" data-open="mobile-nav"><?= icon('menu') ?></button>
 
+    <button class="icon-btn compact-search" type="button" aria-label="Search" data-open="search-panel"><?= icon('search') ?></button>
     <a class="logo" href="<?= e(url('index.php')) ?>" aria-label="<?= e(config('app_name') . ' ' . config('app_suffix')) ?> home">
       <img class="logo-img" src="<?= e(asset('images/logo.webp')) ?>" alt="<?= e(config('app_name')) ?>" width="1536" height="1024">
     </a>
@@ -91,8 +95,8 @@ $men = category_by_slug('men');
     </nav>
 
     <div class="header-actions">
-      <button class="icon-btn" type="button" aria-label="Search" data-open="search-panel"><?= icon('search') ?></button>
-      <a class="icon-btn hide-sm" href="<?= e(url('account.php')) ?>" aria-label="<?= $user ? 'My account' : 'Sign in' ?>"><?= icon('user') ?></a>
+      <button class="store-search" type="button" aria-label="Search products" data-open="search-panel"><?= icon('search') ?> Search products</button>
+      <a class="icon-btn store-account" href="<?= e(url('account.php')) ?>" aria-label="<?= $user ? 'My account' : 'Sign in' ?>"><?= icon('user') ?></a>
       <a class="icon-btn" href="<?= e(url('wishlist.php')) ?>" aria-label="Wishlist">
         <?= icon('heart') ?><span class="count" data-wish-count<?= $wishCount ? '' : ' hidden' ?>><?= $wishCount ?></span>
       </a>
