@@ -62,7 +62,7 @@ return [
     // Add real profile URLs to show social icons (the live site only links to the platforms' home pages).
     'social' => [],
 
-    'mail_from'   => 'no-reply@gurajoparis.com',
+    'mail_from'   => 'business@gurajoparis.com',
     'admin_email' => 'business@gurajoparis.com',
 
     // Private store: every page needs a signed-in, ADMIN-APPROVED customer account.

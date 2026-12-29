@@ -419,6 +419,46 @@ function send_mail(string $to, string $subject, string $body, ?string $replyTo =
     if (!valid_email($to)) {
         return false;
     }
+    // Hostinger: domains/gurajoparis.com/.business-smtp-password (outside public_html).
+    $password = getenv('GURAJO_SMTP_PASSWORD');
+    if (!$password && PHP_SAPI !== 'cli-server') {
+        $path = dirname(APP_ROOT, 2) . '/.business-smtp-password';
+        if (@is_file($path)) {
+            $password = rtrim((string)@file_get_contents($path), "\r\n");
+            if ($password === '') {
+                error_log('Mail: SMTP password file unreadable or empty.');
+                return false;
+            }
+        }
+    }
+    if ($password) {
+        require_once __DIR__ . '/phpmailer/Exception.php';
+        require_once __DIR__ . '/phpmailer/SMTP.php';
+        require_once __DIR__ . '/phpmailer/PHPMailer.php';
+        $mailer = new \PHPMailer\PHPMailer\PHPMailer(true);
+        try {
+            $mailer->isSMTP();
+            $mailer->Host = 'smtp.hostinger.com';
+            $mailer->Port = 465;
+            $mailer->SMTPSecure = 'ssl';
+            $mailer->SMTPAuth = true;
+            $mailer->Timeout = 12;
+            $mailer->Username = (string)config('mail_from');
+            $mailer->Password = $password;
+            $mailer->CharSet = 'UTF-8';
+            $mailer->setFrom($mailer->Username, (string)config('app_name'));
+            $mailer->addAddress($to);
+            if ($replyTo && valid_email($replyTo)) $mailer->addReplyTo($replyTo);
+            $mailer->Subject = $subject;
+            $mailer->Body = $body;
+            return $mailer->send();
+        } catch (\PHPMailer\PHPMailer\Exception $e) {
+            $code = (int)($mailer->getSMTPInstance()->getError()['smtp_code'] ?? 0);
+            error_log('Mail: Hostinger SMTP failed, response code ' . $code);
+            return false;
+        }
+    }
+    // Keep existing hosting mail delivery until SMTP is configured.
     $clean = fn(string $s) => str_replace(["\r", "\n"], '', $s);
     $headers = [
         'From: ' . $clean((string)config('app_name')) . ' <' . $clean((string)config('mail_from')) . '>',
@@ -429,9 +469,12 @@ function send_mail(string $to, string $subject, string $body, ?string $replyTo =
         $headers[] = 'Reply-To: ' . $clean($replyTo);
     }
     if (!function_exists('mail')) {
+        error_log('Mail: PHP mail unavailable and SMTP not configured.');
         return false;
     }
-    return @mail($clean($to), '=?UTF-8?B?' . base64_encode($clean($subject)) . '?=', $body, implode("\r\n", $headers));
+    $sent = @mail($clean($to), '=?UTF-8?B?' . base64_encode($clean($subject)) . '?=', $body, implode("\r\n", $headers));
+    if (!$sent) error_log('Mail: PHP mail failed to accept the message.');
+    return $sent;
 }
 
 // ---- Orders -------------------------------------------------------------------
