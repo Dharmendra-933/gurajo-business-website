@@ -117,7 +117,7 @@ function value_tiers_text(): string
 {
     $parts = [];
     foreach (value_tiers() as $i => [$min, $p]) {
-        $parts[] = $p . '% off' . ($i === 0 ? ' on orders' : '') . ' above ' . money($min);
+        $parts[] = $p . '% OFF' . ($i === 0 ? ' on orders' : '') . ' above ' . money($min);
     }
     return implode(' · ', $parts);
 }

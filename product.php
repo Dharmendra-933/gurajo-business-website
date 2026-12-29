@@ -158,7 +158,7 @@ require __DIR__ . '/includes/header.php';
         <p class="fine">Wholesale prices are available to approved customers.</p>
       <?php endif; ?>
 
-      <?php if (($vtText = value_tiers_text()) !== ''): ?><p class="offer-line"><?= icon('percent') ?> <?= e($vtText) ?></p><?php endif; ?>
+      <?php if (($vtText = value_tiers_text()) !== ''): ?><p class="offer-line"><strong><?= e($vtText) ?></strong></p><?php endif; ?>
 
       <?php if ($descBullets): ?>
         <ul class="feature-list"><?php foreach ($descBullets as $b): ?><li><?= icon('check') ?> <?= e($b) ?></li><?php endforeach; ?></ul>
