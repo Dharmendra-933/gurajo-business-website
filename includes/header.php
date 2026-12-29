@@ -62,23 +62,27 @@ $men = category_by_slug('men');
         <li><a href="<?= e(url('index.php')) ?>"<?= in_array($script, ['index.php', 'shop.php'], true) && !isset($_GET['cat']) ? ' aria-current="page"' : '' ?>>Shop</a></li>
         <?php if ($men): ?>
         <li class="has-mega">
-          <button type="button" class="mega-trigger" aria-expanded="false"><?= e($men['name']) ?> <?= icon('chev-down') ?></button>
-          <div class="mega">
-            <div class="container mega-inner">
-              <div class="mega-cols">
-                <div class="mega-col">
-                  <a class="mega-head" href="<?= e(url('shop.php', ['cat' => $men['slug']])) ?>">All <?= e($men['name']) ?> <span><?= (int)$men['count'] ?></span></a>
-                </div>
-                <?php foreach ($men['children'] as $cid): $c = $cats[$cid]; ?>
-                  <div class="mega-col">
-                    <a class="mega-head" href="<?= e(url('shop.php', ['cat' => $c['slug']])) ?>"><?= e($c['name']) ?> <span><?= (int)$c['count'] ?></span></a>
-                    <?php foreach ($c['children'] as $childId): $ch = $cats[$childId]; ?>
-                      <a class="mega-sub" href="<?= e(url('shop.php', ['cat' => $ch['slug']])) ?>"><?= e($ch['name']) ?> <span><?= (int)$ch['count'] ?></span></a>
-                    <?php endforeach; ?>
-                  </div>
-                <?php endforeach; ?>
-              </div>
-            </div>
+          <button type="button" class="mega-trigger" aria-controls="men-categories" aria-expanded="false"><?= e($men['name']) ?> <?= icon('chev-down') ?></button>
+          <div class="mega" id="men-categories">
+            <?php
+            $menuLink = static function (array $item, string $class, string $prefix = '') use ($script): void {
+                $current = in_array($script, ['index.php', 'shop.php'], true) && ($_GET['cat'] ?? '') === $item['slug'];
+                ?>
+                <a class="<?= e($class) ?>" href="<?= e(url('shop.php', ['cat' => $item['slug']])) ?>"<?= $current ? ' aria-current="page"' : '' ?>>
+                  <?= e($prefix . $item['name']) ?><span><?= (int)$item['count'] ?></span>
+                </a>
+                <?php
+            };
+            $menuLink($men, 'mega-all', 'All ');
+            foreach ($men['children'] as $cid) {
+                $menuCategory = $cats[$cid];
+                if (!$menuCategory['count']) continue;
+                $menuLink($menuCategory, 'mega-head');
+                foreach ($menuCategory['children'] as $childId) {
+                    if ($cats[$childId]['count']) $menuLink($cats[$childId], 'mega-sub');
+                }
+            }
+            ?>
           </div>
         </li>
         <?php endif; ?>

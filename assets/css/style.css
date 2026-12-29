@@ -131,23 +131,30 @@ del { color: var(--muted); }
 .main-nav > ul > li > a:hover, .mega-trigger:hover, .main-nav a[aria-current="page"] { background: var(--ivory); color: var(--ink); }
 .mega-trigger .icon { width: 15px; height: 15px; transition: transform .25s; }
 .has-mega.is-open .mega-trigger .icon { transform: rotate(180deg); }
+.has-mega { position: relative; }
+.has-mega.is-open .mega-trigger { background: var(--ivory); }
 .mega {
-  position: absolute; left: 0; right: 0; top: 100%; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-lg);
-  opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .25s, transform .25s var(--ease), visibility .25s;
+  position: absolute; z-index: 2; top: calc(100% + 10px); left: 50%;
+  width: 292px; max-height: calc(100dvh - 150px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 14px 38px rgba(20, 16, 10, .14), 0 2px 6px rgba(20, 16, 10, .04);
+  opacity: 0; visibility: hidden; transform: translate(-50%, -6px);
+  transition: opacity .16s, transform .16s, visibility .16s;
 }
-.has-mega.is-open .mega, .has-mega:focus-within .mega { opacity: 1; visibility: visible; transform: none; }
-@media (hover: hover) and (min-width: 1025px) { .has-mega:hover .mega { opacity: 1; visibility: visible; transform: none; } }
-.mega-inner { display: grid; grid-template-columns: 1fr 300px; gap: 2.5rem; padding-top: 2rem; padding-bottom: 2.2rem; }
-.mega-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1.8rem; }
-.mega-head { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; display: flex; align-items: baseline; gap: .5rem; }
-.mega-head span, .mega-sub span { font-family: var(--font-body); font-size: .72rem; color: var(--muted); font-weight: 400; }
-.mega-col p { font-size: .83rem; color: var(--muted); margin: .35rem 0 .6rem; }
-.mega-sub { display: flex; gap: .4rem; align-items: baseline; font-size: .88rem; padding: .2rem 0; }
-.mega-feature { background: linear-gradient(155deg, #1d1d1d, #2f2a22); color: #fff; border-radius: var(--radius); padding: 1.6rem; display: flex; flex-direction: column; justify-content: flex-end; min-height: 200px; gap: .4rem; }
-.mega-feature strong { font-family: var(--font-display); font-size: 1.7rem; font-weight: 600; line-height: 1.1; }
-.mega-feature .eyebrow { color: var(--brass-2); margin: 0; }
-.mega-feature .link-arrow { color: var(--brass-2); align-self: flex-start; margin-top: .5rem; }
-.mega-feature:hover { color: #fff; }
+.has-mega.is-open .mega { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.mega a {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 12px; min-height: 42px; font-size: .92rem; font-weight: 500; border-radius: 9px;
+}
+.mega a span { margin-left: auto; font-size: .75rem; font-variant-numeric: tabular-nums; text-align: center;
+  min-width: 28px; padding: 2px 7px; color: #605b54; background: #f3f2ef; border-radius: 20px; }
+.mega .mega-all { font-weight: 650; margin-bottom: 5px; background: #171717; color: white; }
+.mega .mega-all span { color: white; background: #393939; }
+.mega .mega-sub { font-size: .86rem; color: var(--muted); min-height: 36px; padding: 6px 12px 6px 25px; }
+.mega .mega-sub::before { content: ''; width: 5px; height: 5px; background: #bea37e; border-radius: 50%; }
+.mega a:is(:hover, :focus-visible, [aria-current="page"]) { color: #704810; background: #faf3e8; }
+.mega a:is(:hover, :focus-visible, [aria-current="page"]) span { background: white; color: #704810; }
+
 .header-actions { display: flex; align-items: center; gap: .15rem; }
 
 .cat-strip { border-top: 1px solid var(--line); }
@@ -852,7 +859,7 @@ h3 { font-size: 1.15rem; letter-spacing: -.015em; }
 .admin-side .logo-word { font-size: 1rem; }
 .drawer-head .logo-word { font-size: 1rem; }
 .drawer-head h2 { font-size: 1.2rem; }
-.mega-head { font-size: 1rem; }
+
 .search-form input { font-size: clamp(1.2rem, 2.4vw, 1.6rem); font-weight: 500; letter-spacing: -.01em; }
 .product-price strong { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; }
 .tab-list button { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }

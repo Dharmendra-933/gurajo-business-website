@@ -117,7 +117,7 @@
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeOverlay(); closeFilters(); closeMega(); }
+    if (e.key === 'Escape') { closeOverlay(); closeFilters(); closeMega(true); }
   });
 
   // ---------- Header ----------
@@ -132,10 +132,11 @@
   onScroll();
   if (toTop) toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
-  // Mega menu (click/keyboard; hover handled in CSS)
+  // Men category dropdown
   const mega = $('.has-mega');
-  function closeMega() {
-    if (!mega) return;
+  function closeMega(restoreFocus = false) {
+    if (!mega?.classList.contains('is-open')) return;
+    if (restoreFocus && mega.contains(document.activeElement)) $('.mega-trigger', mega).focus();
     mega.classList.remove('is-open');
     $('.mega-trigger', mega).setAttribute('aria-expanded', 'false');
   }
@@ -147,6 +148,8 @@
       trigger.setAttribute('aria-expanded', String(open));
     });
     document.addEventListener('click', (e) => { if (!mega.contains(e.target)) closeMega(); });
+    document.addEventListener('focusin', (e) => { if (!mega.contains(e.target)) closeMega(); });
+    window.matchMedia('(max-width: 1024px)').addEventListener('change', () => closeMega());
   }
 
   // ---------- Live search ----------
