@@ -301,10 +301,9 @@ function product_card(array $p, array $wishIds = []): string
         .   '<h3 class="card-title"><a href="' . $href . '">' . e($p['name']) . '</a></h3>'
         .   $rating
         .   ((string)$p['description'] !== '' ? '<p class="card-desc">' . e(mb_strimwidth(str_replace("\n", ' · ', (string)$p['description']), 0, 150, '…')) . '</p>' : '')
-        .   '<div class="card-meta">'
-        .     (current_user() ? '<div class="price">' . ($off > 0 ? '<del>' . e(money((int)$p['mrp'], true)) . '</del>' : '')
-        .       '<strong>' . e(money((int)$p['price'], true)) . '</strong></div>' : price_enquiry($p))
-        .   '</div>'
+        .   (current_user() ? '<div class="card-meta"><div class="price">'
+        .     ($off > 0 ? '<del>' . e(money((int)$p['mrp'], true)) . '</del>' : '')
+        .     '<strong>' . e(money((int)$p['price'], true)) . '</strong></div></div>' : '')
         .   (!$inStock ? '<p class="card-stock">Out of stock</p>' : '')
         . '</div>'
         . '</article>';
