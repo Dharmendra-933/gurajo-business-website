@@ -1,0 +1,54 @@
+name: Check store SMTP connection
+on:
+  workflow_dispatch:
+permissions: {}
+env:
+  SSH_HOST: 72.62.225.47
+  SSH_PORT: "65002"
+  SSH_USER: u320254228
+  DEPLOY_PATH: domains/gurajoparis.com/public_html/business/
+  SSH_KNOWN_HOST: "[72.62.225.47]:65002 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN9c1h8HM3WjlBpodgi4U9QuruTmdo5rYuPxVZRUgJdn"
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+
+
+      - name: Set up SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SSH_PRIVATE_KEY" ]; then echo "::error::SSH_PRIVATE_KEY secret is not set"; exit 1; fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOST" > ~/.ssh/known_hosts
+
+      - name: Verify SMTP without sending email
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" "cd $DEPLOY_PATH && php -d display_errors=0 -d log_errors=0" <<'PHP'
+          <?php
+          require 'includes/phpmailer/Exception.php';
+          require 'includes/phpmailer/SMTP.php';
+          require 'includes/phpmailer/PHPMailer.php';
+          $path = dirname(getcwd(), 2) . '/.business-smtp-password';
+          if (!is_readable($path) || is_link($path)) { echo "File unavailable"; exit(1); }
+          $mail = new PHPMailer\PHPMailer\PHPMailer(false);
+          $mail->Password = rtrim(file_get_contents($path), "\r\n");
+          if ($mail->Password === '') { echo "File empty"; exit(1); }
+          $mail->isSMTP();
+          $mail->Host = 'smtp.hostinger.com';
+          $mail->Port = 465;
+          $mail->SMTPSecure = 'ssl';
+          $mail->SMTPAuth = true;
+          $mail->Timeout = 12;
+          $mail->Username = 'business@gurajoparis.com';
+          if (!$mail->smtpConnect()) {
+              echo "Connection failed. SMTP code " . (int)($mail->getSMTPInstance()->getError()['smtp_code'] ?? 0);
+              exit(1);
+          }
+          $mail->smtpClose();
+          echo "SMTP authentication succeeded";
+          PHP
