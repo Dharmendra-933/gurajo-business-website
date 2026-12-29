@@ -8,8 +8,8 @@ $filters = [
     'q'      => get_str('q', 80),
     'sizes'  => get_list('size'),
     'colors' => get_list('color'),
-    'min'    => get_int('min'),
-    'max'    => get_int('max'),
+    'min'    => current_user() ? get_int('min') : 0,
+    'max'    => current_user() ? get_int('max') : 0,
     'stock'  => get_str('stock') === '1',
     'sort'   => array_key_exists(get_str('sort'), $sorts) ? get_str('sort') : '',
     'page'   => max(1, get_int('page', 1)),
@@ -86,6 +86,7 @@ require __DIR__ . '/includes/header.php';
       </details>
 
 
+      <?php if ($user): ?>
       <details class="filter-group" open>
         <summary>Price (₹)</summary>
         <div class="price-range">
@@ -95,6 +96,7 @@ require __DIR__ . '/includes/header.php';
         </div>
       </details>
 
+      <?php endif; ?>
       <label class="switch"><input type="checkbox" name="stock" value="1"<?= $filters['stock'] ? ' checked' : '' ?>><span>In stock only</span></label>
 
       <div class="filter-actions">

@@ -232,8 +232,7 @@ function require_login(): array
     $u = current_user();
     if (!$u) {
         $_SESSION['after_login'] = safe_local_path(ltrim(substr((string)($_SERVER['REQUEST_URI'] ?? ''), strlen(base_path())), '/'));
-        flash('info', 'Please sign in to continue.');
-        redirect('account.php');
+        redirect('login.php');
     }
     return $u;
 }
@@ -428,6 +427,9 @@ function send_mail(string $to, string $subject, string $body, ?string $replyTo =
     ];
     if ($replyTo && valid_email($replyTo)) {
         $headers[] = 'Reply-To: ' . $clean($replyTo);
+    }
+    if (!function_exists('mail')) {
+        return false;
     }
     return @mail($clean($to), '=?UTF-8?B?' . base64_encode($clean($subject)) . '?=', $body, implode("\r\n", $headers));
 }

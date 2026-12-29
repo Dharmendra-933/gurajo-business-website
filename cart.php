@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/includes/bootstrap.php';
 
-$lines = cart_lines();
+$lines = current_user() ? cart_lines() : [];
 $t = cart_totals($lines);
 $wish = wishlist_ids();
 $pageTitle = 'Cart';
@@ -122,6 +122,10 @@ require __DIR__ . '/includes/header.php';
         <button class="btn btn-primary btn-block btn-lg" type="button" disabled>Proceed to checkout</button>
       <?php else: ?>
         <a class="btn btn-primary btn-block btn-lg" href="<?= e(url('checkout.php')) ?>">Proceed to checkout <?= icon('arrow-right') ?></a>
+      <?php endif; ?>
+      <?php if (!$user): ?>
+        <p class="muted">Orders require admin approval of your account.
+          <a href="<?= e(url('login.php', ['tab' => 'register'])) ?>">Create an account</a> or sign in at checkout.</p>
       <?php endif; ?>
       <p class="secure-note"><?= icon('shield') ?> Guaranteed SAFE Checkout</p>
     </aside>

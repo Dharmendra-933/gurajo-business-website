@@ -64,4 +64,4 @@ require APP_ROOT . '/includes/cart.php';
 
 send_security_headers();
 start_secure_session();
-enforce_store_gate();     // private store: approved customers only (see config private_store)
+enforce_store_gate();     // Optional site-wide restriction. Checkout always requires approval.

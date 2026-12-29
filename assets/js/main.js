@@ -270,6 +270,71 @@
 
   // ---------- Size matrix (product page) ----------
   const matrix = $('[data-matrix]');
+  let addAfterLogin = false;
+  const auth = $('#customer-auth');
+  if (auth) {
+    const card = $('.gate-card', auth);
+    const error = $('.alert-error', auth);
+    const success = $('[data-auth-success]', auth);
+    const tabs = $$('.gate-tabs a', card);
+    let busy = false;
+    $$('[data-view-price]').forEach(link => link.addEventListener('click', event => {
+      event.preventDefault();
+      addAfterLogin = false;
+      auth.showModal();
+    }));
+    auth.addEventListener('click', (event) => {
+      const link = event.target.closest('.gate-tabs a, .gate-switch a, .gate-done a');
+      if (!link) return;
+      event.preventDefault();
+      if (busy) return;
+      const register = new URL(link.href).searchParams.get('tab') === 'register';
+      success.hidden = true;
+      card.hidden = false;
+      error.hidden = true;
+      tabs.forEach((tab, i) => {
+        const active = i === Number(register);
+        tab.classList.toggle('is-on', active);
+        tab.setAttribute('aria-selected', String(active));
+      });
+      $$('[data-auth-panel]', card).forEach(panel => {
+        panel.hidden = panel.dataset.authPanel !== (register ? 'register' : 'login');
+      });
+      auth.scrollTop = 0;
+    });
+    auth.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (busy) return;
+      const form = event.target;
+      const button = $('button[type="submit"]', form);
+      busy = button.disabled = error.hidden = true;
+      try {
+        const result = await api('login.php', new FormData(form));
+        if (!result.ok) throw new Error(result.message || 'Please refresh and try again.');
+        if (result.submitted) {
+          form.reset();
+          card.hidden = true;
+          success.hidden = false;
+          auth.scrollTop = 0;
+          $('a', success).focus();
+        } else if (result.csrf) {
+          if (addAfterLogin && matrix) {
+            matrix.elements._csrf.value = result.csrf;
+            matrix.submit();
+          } else {
+            location.reload();
+          }
+        }
+      } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+        auth.scrollTop = 0;
+      } finally {
+        busy = button.disabled = false;
+      }
+    });
+  }
+
   if (matrix) {
     const price = Number(matrix.dataset.price);
     const moq = Number(matrix.dataset.moq);
@@ -282,7 +347,6 @@
     const note = $('[data-m-note]', matrix);
     const submit = $('[data-m-submit]', matrix);
     const defaultNote = note.textContent;
-
     const recalc = () => {
       let units = 0;
       inputs.forEach((i) => {
@@ -293,7 +357,7 @@
         units += v;
       });
       unitsEl.textContent = String(units);
-      totalEl.textContent = fmtMoney(units * price, cur);
+      if (totalEl) totalEl.textContent = fmtMoney(units * price, cur);
       // Messages only appear when a minimum order or volume tiers are configured.
       note.classList.remove('is-warn', 'is-ok');
       note.textContent = defaultNote;
@@ -308,13 +372,18 @@
         }
       }
       note.hidden = note.textContent === '';
-      submit.disabled = units === 0;
+      submit.disabled = units === 0 && (!auth || !inputs.some(input => !input.disabled));
     };
     matrix.addEventListener('input', recalc);
     $('[data-m-clear]', matrix).addEventListener('click', () => { inputs.forEach((i) => { if (!i.disabled) i.value = '0'; }); recalc(); });
 
     matrix.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (auth) {
+        addAfterLogin = inputs.some(input => Number(input.value) > 0);
+        auth.showModal();
+        return;
+      }
       submit.disabled = true;
       const res = await api('api/cart.php', new FormData(matrix));
       if (res.ok) {

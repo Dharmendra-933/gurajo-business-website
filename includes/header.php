@@ -9,7 +9,7 @@ $pageDescription = $pageDescription ?? (config('app_name') . ' ' . config('app_s
 $bodyClass = $bodyClass ?? '';
 $user = current_user();
 $wishCount = count(wishlist_ids());
-$cartUnits = cart_units();
+$cartUnits = $user ? cart_units() : 0;
 $cats = categories_with_counts();
 $script = current_script();
 $fullTitle = ($pageTitle !== '' ? $pageTitle . ' — ' : '') . config('app_name') . ' ' . config('app_suffix');

@@ -53,7 +53,7 @@ $related = related_products($p);
 $recent = recently_viewed($pid);
 [$prev, $next] = sibling_products($p);
 $wish = wishlist_ids();
-$off = discount_pct((int)$p['mrp'], (int)$p['price']);
+$off = $user ? discount_pct((int)$p['mrp'], (int)$p['price']) : 0;
 $inStock = (int)$p['total_stock'] > 0;
 $images = product_images($p);
 $cats = categories_with_counts();
@@ -146,12 +146,18 @@ require __DIR__ . '/includes/header.php';
         <span class="dot"></span><span>Sold: <?= number_format((int)$p['sold']) ?></span>
       </div>
 
+      <?php if ($user): ?>
       <div class="product-price">
         <?php if ($off > 0): ?><del><?= e(money((int)$p['mrp'], true)) ?></del><?php endif; ?>
         <strong><?= e(money((int)$p['price'], true)) ?></strong>
         <?php if ($off > 0): ?><span class="save">−<?= $off ?>%</span><?php endif; ?>
       </div>
       <?php if (($vtText = value_tiers_text()) !== ''): ?><p class="offer-line"><?= icon('percent') ?> <?= e($vtText) ?></p><?php endif; ?>
+
+      <?php else: ?>
+        <?= price_enquiry($p) ?>
+        <p class="fine">Wholesale prices are available to approved customers.</p>
+      <?php endif; ?>
 
       <?php if ($descBullets): ?>
         <ul class="feature-list"><?php foreach ($descBullets as $b): ?><li><?= icon('check') ?> <?= e($b) ?></li><?php endforeach; ?></ul>
@@ -172,8 +178,8 @@ require __DIR__ . '/includes/header.php';
       <?php endif; ?>
 
       <form class="matrix-form" action="<?= e(url('api/cart.php')) ?>" method="post" data-matrix
-            data-price="<?= (int)$p['price'] ?>" data-moq="<?= (int)$p['moq'] ?>"
-            data-tiers="<?= e(json_encode($tiers)) ?>" data-currency="<?= e(config('currency')) ?>">
+            <?php if ($user): ?>data-price="<?= (int)$p['price'] ?>" data-moq="<?= (int)$p['moq'] ?>"
+            data-tiers="<?= e(json_encode($tiers)) ?>" data-currency="<?= e(config('currency')) ?>"<?php endif; ?>>
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="add_matrix">
         <input type="hidden" name="product_id" value="<?= $pid ?>">
@@ -182,7 +188,7 @@ require __DIR__ . '/includes/header.php';
           <div class="matrix-tools"><button type="button" class="link-btn size-chart-btn" data-open-dialog="size-chart"><?= icon('ruler') ?> Size chart</button></div>
         <?php endif; ?>
         <table class="matrix">
-          <thead><tr><th scope="col">Size</th><th scope="col">Stock</th><th scope="col">Price</th><th scope="col">Quantity</th></tr></thead>
+          <thead><tr><th scope="col">Size</th><th scope="col">Stock</th><?php if ($user): ?><th scope="col">Price</th><?php endif; ?><th scope="col">Quantity</th></tr></thead>
           <tbody>
           <?php foreach ($sizes as $s): $stock = (int)$s['stock']; ?>
             <tr class="<?= $stock <= 0 ? 'is-oos' : '' ?>">
@@ -192,7 +198,7 @@ require __DIR__ . '/includes/header.php';
                 <?php else: ?><span class="stock stock-in"><?= $stock ?> in stock</span><?php endif; ?>
                 <?php if (!empty($inCart[$s['size']])): ?><span class="in-cart"><?= (int)$inCart[$s['size']] ?> in cart</span><?php endif; ?>
               </td>
-              <td><?= e(money((int)$p['price'], true)) ?></td>
+              <?php if ($user): ?><td><?= e(money((int)$p['price'], true)) ?></td><?php endif; ?>
               <td>
                 <div class="qty">
                   <button type="button" data-step="-1" aria-label="Decrease <?= e($s['size']) ?>"<?= $stock <= 0 ? ' disabled' : '' ?>><?= icon('minus') ?></button>
@@ -208,7 +214,7 @@ require __DIR__ . '/includes/header.php';
 
         <div class="matrix-summary">
           <div><span>Items</span><strong data-m-units>0</strong></div>
-          <div><span>Total</span><strong data-m-total><?= e(config('currency')) ?>0</strong></div>
+          <?php if ($user): ?><div><span>Total</span><strong data-m-total><?= e(config('currency')) ?>0</strong></div><?php endif; ?>
           <button type="button" class="link-btn" data-m-clear>Clear all</button>
         </div>
         <p class="matrix-note" data-m-note></p>
@@ -217,7 +223,7 @@ require __DIR__ . '/includes/header.php';
           <button class="btn btn-primary btn-lg" type="submit" data-m-submit disabled><?= icon('bag') ?> <?= $inStock ? 'Add to cart' : 'Out of stock' ?></button>
           <button type="button" class="btn btn-ghost btn-lg wish-btn wish-inline<?= in_array($pid, $wish, true) ? ' is-on' : '' ?>" data-wish="<?= $pid ?>" aria-pressed="<?= in_array($pid, $wish, true) ? 'true' : 'false' ?>" aria-label="Add to wishlist"><?= icon('heart') ?></button>
         </div>
-        <?php if ($waLink !== ''): ?>
+        <?php if ($user && $waLink !== ''): ?>
           <a class="wa-enquire" href="<?= e($waLink) ?>" target="_blank" rel="noopener noreferrer"><?= icon('whatsapp') ?> Ask about this product on WhatsApp</a>
         <?php endif; ?>
       </form>

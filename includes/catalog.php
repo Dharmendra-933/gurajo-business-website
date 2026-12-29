@@ -16,9 +16,10 @@ function sort_options(): array
         'popularity' => 'Popularity',
         'rating'     => 'Average rating',
         'latest'     => 'Latest',
+    ] + (current_user() ? [
         'price'      => 'Price: low to high',
         'price-desc' => 'Price: high to low',
-    ];
+    ] : []);
 }
 
 /** All categories with active-product counts (children roll up into parents). */
@@ -253,10 +254,22 @@ function product_url(array $p): string
     return url('product.php', ['slug' => $p['slug']]);
 }
 
+function price_enquiry(array $p): string
+{
+    $link = whatsapp_link("Hello Gurajo Paris, please share the wholesale price and minimum order quantity for "
+        . $p['name'] . ".
+" . absolute_url('product.php', ['slug' => $p['slug']]));
+    return '<div class="price-actions">'
+        . '<a class="price-login" href="' . e(url('login.php')) . '" data-view-price>' . icon('user') . '<span>Login to View Price</span></a>'
+        . ($link ? '<a class="price-whatsapp" href="' . e($link) . '" target="_blank" rel="noopener noreferrer">'
+            . icon('whatsapp') . '<span>Enquire on WhatsApp</span></a>' : '')
+        . '</div>';
+}
+
 /** Card used on shop, wishlist, related and recently viewed. */
 function product_card(array $p, array $wishIds = []): string
 {
-    $off = discount_pct((int)$p['mrp'], (int)$p['price']);
+    $off = current_user() ? discount_pct((int)$p['mrp'], (int)$p['price']) : 0;
     $inStock = (int)$p['total_stock'] > 0;
     $wished = in_array((int)$p['id'], $wishIds, true);
     $href = e(product_url($p));
@@ -289,8 +302,8 @@ function product_card(array $p, array $wishIds = []): string
         .   $rating
         .   ((string)$p['description'] !== '' ? '<p class="card-desc">' . e(mb_strimwidth(str_replace("\n", ' · ', (string)$p['description']), 0, 150, '…')) . '</p>' : '')
         .   '<div class="card-meta">'
-        .     '<div class="price">' . ($off > 0 ? '<del>' . e(money((int)$p['mrp'], true)) . '</del>' : '')
-        .       '<strong>' . e(money((int)$p['price'], true)) . '</strong></div>'
+        .     (current_user() ? '<div class="price">' . ($off > 0 ? '<del>' . e(money((int)$p['mrp'], true)) . '</del>' : '')
+        .       '<strong>' . e(money((int)$p['price'], true)) . '</strong></div>' : price_enquiry($p))
         .   '</div>'
         .   (!$inStock ? '<p class="card-stock">Out of stock</p>' : '')
         . '</div>'

@@ -249,6 +249,7 @@ function cart_totals(array $lines): array
 /** JSON-safe summary for the mini-cart drawer. */
 function cart_summary(): array
 {
+    if (!current_user()) return ['units' => 0, 'lines' => []];
     $lines = cart_lines();
     $t = cart_totals($lines);
     return [

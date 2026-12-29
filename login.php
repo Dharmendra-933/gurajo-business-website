@@ -1,6 +1,6 @@
 <?php
 /**
- * Front window of the private store: Login + Create account.
+ * Customer login and account requests.
  * New accounts are "pending" until an admin approves them (Admin → Customers).
  */
 declare(strict_types=1);
@@ -40,7 +40,7 @@ if (is_post()) {
                 $loginError = 'Incorrect e-mail or password.';
             } elseif ($row['status'] === 'pending') {
                 // Status is only revealed after the correct password.
-                $loginError = 'Your account is waiting for approval. You’ll be able to sign in as soon as our team approves it.';
+                $loginError = 'Your account is waiting for approval. We will email you when you can sign in and place orders.';
             } elseif ($row['status'] !== 'approved') {
                 $loginError = 'Your account request was not approved.'
                     . ($row['status_note'] ? ' Reason: ' . $row['status_note'] . '.' : '')
@@ -53,6 +53,7 @@ if (is_post()) {
                 $next = safe_local_path((string)($_SESSION['after_login'] ?? ''), 'index.php');
                 unset($_SESSION['after_login']);
                 login_user((int)$row['id']);
+                if (is_ajax()) json_response(['ok' => true, 'csrf' => csrf_token()]);
                 redirect($next);
             }
         }
@@ -74,6 +75,7 @@ if (is_post()) {
         $bucket = 'register:' . client_ip();
 
         if (post_str('website') !== '') {                 // honeypot → pretend success
+            if (is_ajax()) json_response(['ok' => true, 'submitted' => true]);
             redirect('login.php', ['submitted' => 1]);
         }
         if (rate_limited($bucket, 5, 3600)) {
@@ -101,68 +103,18 @@ if (is_post()) {
                 "A new customer account needs your approval.\n\nName: {$in['name']}\nBusiness: {$in['company']}\nPhone: {$in['phone']}\nCity: {$in['city']}\nGSTIN: {$in['gstin']}\nE-mail: {$in['email']}\n\nApprove or reject it in the admin panel: " . absolute_url('admin/customers.php'));
             send_mail($in['email'], 'We received your account request — ' . config('app_name'),
                 "Hi {$in['name']},\n\nThanks for creating an account with " . config('app_name') . ". Our team will review it shortly.\nYou'll be able to sign in once it's approved.\n\n— " . config('app_name'));
+            if (is_ajax()) json_response(['ok' => true, 'submitted' => true]);
             redirect('login.php', ['submitted' => 1]);
         }
     }
 }
 
+if (is_post() && is_ajax()) {
+    json_response(['ok' => false, 'message' => $loginError ?: implode(' ', $regErrors)], 422);
+}
 $submitted = get_str('submitted') === '1';
 gate_header($tab === 'register' ? 'Create account' : 'Sign in');
 ?>
-<div class="gate-card">
-  <?php if ($submitted): ?>
-    <div class="gate-done">
-      <?= icon('check') ?>
-      <h1>Account request received</h1>
-      <p>Thank you! Our team will review your details and approve your account shortly. You’ll be able to sign in as soon as it’s approved.</p>
-      <a class="btn btn-primary btn-block" href="<?= e(url('login.php')) ?>">Back to sign in</a>
-    </div>
-  <?php else: ?>
-    <div class="gate-tabs" role="tablist">
-      <a href="<?= e(url('login.php')) ?>" role="tab" aria-selected="<?= $tab === 'login' ? 'true' : 'false' ?>"<?= $tab === 'login' ? ' class="is-on"' : '' ?>>Login</a>
-      <a href="<?= e(url('login.php', ['tab' => 'register'])) ?>" role="tab" aria-selected="<?= $tab === 'register' ? 'true' : 'false' ?>"<?= $tab === 'register' ? ' class="is-on"' : '' ?>>Create account</a>
-    </div>
-
-    <?php if ($tab === 'login'): ?>
-      <h1>Welcome back</h1>
-      <p class="muted">Sign in to view products and place orders.</p>
-      <?php if ($loginError !== ''): ?><div class="alert alert-error" role="alert"><?= e($loginError) ?></div><?php endif; ?>
-      <form method="post" action="<?= e(url('login.php')) ?>">
-        <?= csrf_field() ?><input type="hidden" name="action" value="login">
-        <div class="field"><label for="g-email">E-mail</label><input id="g-email" type="email" name="email" value="<?= e(post_str('email', 190)) ?>" required maxlength="190" autocomplete="username" autofocus></div>
-        <div class="field"><label for="g-pass">Password</label>
-          <div class="pw-wrap"><input id="g-pass" type="password" name="password" required maxlength="256" autocomplete="current-password"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password"><?= icon('eye') ?></button></div>
-        </div>
-        <div class="row-between gate-row"><span></span><a href="<?= e(url('forgot-password.php')) ?>">Forgot password?</a></div>
-        <button class="btn btn-primary btn-block btn-lg" type="submit">Sign in</button>
-      </form>
-      <p class="gate-switch">New here? <a href="<?= e(url('login.php', ['tab' => 'register'])) ?>">Create an account</a></p>
-    <?php else: ?>
-      <h1>Create your account</h1>
-      <p class="muted">Fill in your business details. We’ll review your request and approve your account.</p>
-      <?php if ($regErrors): ?>
-        <div class="alert alert-error" role="alert"><ul><?php foreach ($regErrors as $er): ?><li><?= e($er) ?></li><?php endforeach; ?></ul></div>
-      <?php endif; ?>
-      <form method="post" action="<?= e(url('login.php', ['tab' => 'register'])) ?>">
-        <?= csrf_field() ?><input type="hidden" name="action" value="register">
-        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <div class="grid-2">
-          <div class="field"><label for="r-name">Full name *</label><input id="r-name" name="name" value="<?= e(post_str('name', 120)) ?>" required maxlength="120" autocomplete="name"></div>
-          <div class="field"><label for="r-company">Business / shop name *</label><input id="r-company" name="company" value="<?= e(post_str('company', 160)) ?>" required maxlength="160" autocomplete="organization"></div>
-          <div class="field"><label for="r-phone">Phone *</label><input id="r-phone" type="tel" name="phone" value="<?= e(post_str('phone', 20)) ?>" required maxlength="20" autocomplete="tel"></div>
-          <div class="field"><label for="r-city">City *</label><input id="r-city" name="city" value="<?= e(post_str('city', 80)) ?>" required maxlength="80" autocomplete="address-level2"></div>
-        </div>
-        <div class="field"><label for="r-gst">GSTIN <small>(optional)</small></label><input id="r-gst" name="gstin" class="upper" value="<?= e(post_str('gstin', 15)) ?>" maxlength="15" placeholder="06ABCDE1234F1Z5"></div>
-        <div class="field"><label for="r-email">E-mail *</label><input id="r-email" type="email" name="email" value="<?= e(post_str('email', 190)) ?>" required maxlength="190" autocomplete="email"></div>
-        <div class="grid-2">
-          <div class="field"><label for="r-pass">Password *</label><input id="r-pass" type="password" name="password" required minlength="10" maxlength="256" autocomplete="new-password" data-strength></div>
-          <div class="field"><label for="r-pass2">Confirm password *</label><input id="r-pass2" type="password" name="password_confirm" required minlength="10" maxlength="256" autocomplete="new-password"></div>
-        </div>
-        <div class="strength" data-strength-meter aria-live="polite"><span></span><em>10+ characters, letters and numbers</em></div>
-        <button class="btn btn-primary btn-block btn-lg" type="submit">Create account</button>
-      </form>
-      <p class="gate-switch">Already have an account? <a href="<?= e(url('login.php')) ?>">Sign in</a></p>
-    <?php endif; ?>
-  <?php endif; ?>
-</div>
+<?php $popup = false; require APP_ROOT . '/includes/partials/customer-auth.php'; ?>
+<p class="gate-switch"><a href="<?= e(url('shop.php')) ?>">Continue shopping</a></p>
 <?php gate_footer(); ?>

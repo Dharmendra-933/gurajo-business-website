@@ -34,6 +34,11 @@ rate_hit('cart:' . session_id());
 
 $action = (string)($_POST['action'] ?? '');
 
+if (in_array($action, ['add_matrix', 'update', 'update_many', 'reorder', 'apply_coupon'], true) && !current_user()) {
+    if (is_ajax()) json_response(['ok' => false, 'message' => 'Please sign in with an approved account.'], 401);
+    redirect('login.php');
+}
+
 switch ($action) {
     case 'add_matrix':
         $pid = (int)($_POST['product_id'] ?? 0);

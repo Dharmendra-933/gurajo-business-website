@@ -67,7 +67,7 @@ return [
 
     // Private store: every page needs a signed-in, ADMIN-APPROVED customer account.
     // New sign-ups wait for approval in Admin → Customers. false = open shop.
-    'private_store' => true,
+    'private_store' => false,
 
     // Search engines: true = whole site is noindex, nofollow (meta tag + X-Robots-Tag header on every response).
     'noindex' => true,
@@ -77,6 +77,6 @@ return [
         'admin_idle_timeout'   => 3600,   // admin panel: signed out after 1 hour idle
         'login_max_attempts'   => 5,
         'login_window'         => 900,    // seconds
-        'force_https'          => true,  // set true in production behind HTTPS
+        'force_https'          => PHP_SAPI !== 'cli-server',  // set true in production behind HTTPS
     ],
 ];

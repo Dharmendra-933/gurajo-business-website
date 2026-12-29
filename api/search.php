@@ -19,7 +19,7 @@ json_response([
     'items' => array_map(fn($p) => [
         'name'  => $p['name'],
         'cat'   => $p['category_name'],
-        'price' => money((int)$p['price']),
+        ...(current_user() ? ['price' => money((int)$p['price'])] : []),
         'url'   => product_url($p),
         'hex'   => $p['color_hex'],
         'img'   => ($im = product_images($p)) ? product_image_url($im[0], true) : '',

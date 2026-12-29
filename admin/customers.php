@@ -19,9 +19,12 @@ if (is_post()) {
 
     if ($action === 'approve') {
         db_exec("UPDATE users SET status = 'approved', status_note = NULL, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?", [$id]);
-        send_mail((string)$u['email'], 'Your ' . config('app_name') . ' account is approved',
+        $emailSent = send_mail((string)$u['email'], 'Your ' . config('app_name') . ' account is approved',
             "Hi {$u['name']},\n\nGood news — your account has been approved. You can now sign in and order:\n" . absolute_url('login.php') . "\n\n— " . config('app_name'));
         flash('success', $u['name'] . ' is approved and can now sign in.');
+        if (!$emailSent) {
+            flash('error', 'The approval email could not be sent. Please notify the customer directly.');
+        }
     } elseif ($action === 'reject' || $action === 'revoke') {
         $note = post_str('note', 255);
         db_exec("UPDATE users SET status = 'rejected', status_note = ?, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?", [$note ?: null, $id]);

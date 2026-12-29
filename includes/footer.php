@@ -78,5 +78,23 @@ $footerCats = categories_with_counts();
 <a class="wa-float" href="<?= e($waFloat) ?>" target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"><?= icon('whatsapp-fill') ?><span>Chat with us</span></a>
 <?php endif; ?>
 <button class="to-top" type="button" aria-label="Back to top" data-to-top hidden><?= icon('arrow-up') ?></button>
+<?php if (!current_user() && in_array($bodyClass, ['page-shop', 'page-wishlist', 'page-product', 'page-cart'], true)): ?>
+<dialog class="modal auth-popup" id="customer-auth" aria-label="Login or sign up">
+  <button type="button" class="icon-btn" data-close-dialog aria-label="Close"><?= icon('close') ?></button>
+  <div class="alert alert-error" role="alert" hidden></div>
+  <?php
+    $popup = true;
+    $tab = 'login';
+    $loginError = '';
+    $regErrors = [];
+    $submitted = false;
+    require APP_ROOT . '/includes/partials/customer-auth.php';
+  ?>
+  <div data-auth-success hidden>
+    <?php $submitted = true; require APP_ROOT . '/includes/partials/customer-auth.php'; ?>
+    <button type="button" class="btn btn-ghost btn-block" data-close-dialog>Continue shopping</button>
+  </div>
+</dialog>
+<?php endif; ?>
 </body>
 </html>
