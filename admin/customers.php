@@ -85,7 +85,7 @@ admin_header('Customers');
 </form>
 
 <?php if ($status === 'pending'): ?>
-  <p class="muted">These people created an account and are waiting for you. They can’t see the website until you approve them.</p>
+  <p class="muted">These customers can browse the store. Approve their accounts to let them see wholesale prices and place orders.</p>
 <?php endif; ?>
 
 <?php if (!$customers): ?>

@@ -314,6 +314,7 @@
         if (result.submitted) {
           form.reset();
           card.hidden = true;
+          $('[data-signup-mail-error]', success).hidden = result.emailSent !== false;
           success.hidden = false;
           auth.scrollTop = 0;
           $('a', success).focus();

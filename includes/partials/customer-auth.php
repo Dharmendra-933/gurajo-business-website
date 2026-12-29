@@ -4,6 +4,7 @@
     <div class="gate-done">
       <?= icon('check') ?>
       <h1>Account request received</h1>
+      <p class="alert alert-error" data-signup-mail-error<?= empty($emailFailed) ? ' hidden' : '' ?>>Your request was saved, but we could not send the confirmation email. Please contact our team if you need help.</p>
       <p>Your account is pending admin approval. We will email you when your account is approved. You can then sign in and place orders.</p>
       <a class="btn btn-primary btn-block" href="<?= e(url('login.php')) ?>">Back to sign in</a>
     </div>
@@ -39,7 +40,7 @@
       <?php endif; ?>
       <form method="post" action="<?= e(url('login.php', ['tab' => 'register'])) ?>">
         <?= csrf_field() ?><input type="hidden" name="action" value="register">
-        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="text" name="signup_extra" class="hp" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="grid-2">
           <div class="field"><label for="r-name">Full name *</label><input id="r-name" name="name" value="<?= e(post_str('name', 120)) ?>" required maxlength="120" autocomplete="name"></div>
           <div class="field"><label for="r-company">Business / shop name *</label><input id="r-company" name="company" value="<?= e(post_str('company', 160)) ?>" required maxlength="160" autocomplete="organization"></div>

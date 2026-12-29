@@ -74,9 +74,8 @@ if (is_post()) {
         $pw = (string)($_POST['password'] ?? '');
         $bucket = 'register:' . client_ip();
 
-        if (post_str('website') !== '') {                 // honeypot → pretend success
-            if (is_ajax()) json_response(['ok' => true, 'submitted' => true]);
-            redirect('login.php', ['submitted' => 1]);
+        if (post_str('signup_extra') !== '') {
+            $regErrors[] = 'We could not verify this form. Refresh the page and enter your details manually.';
         }
         if (rate_limited($bucket, 5, 3600)) {
             $regErrors[] = 'Too many sign-ups from your network. Please try again later.';
@@ -97,13 +96,19 @@ if (is_post()) {
             rate_hit($bucket);
         }
         if (!$regErrors) {
-            db_exec("INSERT INTO users (name, company, phone, city, gstin, email, password_hash, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')",
+            $saved = db_exec("INSERT INTO users (name, company, phone, city, gstin, email, password_hash, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')",
                 [$in['name'], $in['company'], $in['phone'], $in['city'], $in['gstin'] ?: null, $in['email'], password_hash($pw, PASSWORD_DEFAULT)]);
-            send_mail((string)config('admin_email'), 'New account waiting for approval: ' . $in['company'],
+            if ($saved !== 1) {
+                throw new RuntimeException('Customer registration was not saved.');
+            }
+            $adminSent = send_mail((string)config('admin_email'), 'New account waiting for approval: ' . $in['company'],
                 "A new customer account needs your approval.\n\nName: {$in['name']}\nBusiness: {$in['company']}\nPhone: {$in['phone']}\nCity: {$in['city']}\nGSTIN: {$in['gstin']}\nE-mail: {$in['email']}\n\nApprove or reject it in the admin panel: " . absolute_url('admin/customers.php'));
-            send_mail($in['email'], 'We received your account request — ' . config('app_name'),
+            $customerSent = send_mail($in['email'], 'We received your account request — ' . config('app_name'),
                 "Hi {$in['name']},\n\nThanks for creating an account with " . config('app_name') . ". Our team will review it shortly.\nYou'll be able to sign in once it's approved.\n\n— " . config('app_name'));
-            if (is_ajax()) json_response(['ok' => true, 'submitted' => true]);
+            if (!$adminSent) error_log('Signup: admin notification failed.');
+            if (!$customerSent) error_log('Signup: customer confirmation failed.');
+            if (is_ajax()) json_response(['ok' => true, 'submitted' => true, 'emailSent' => $customerSent]);
+            $_SESSION['signup_result'] = ['emailSent' => $customerSent];
             redirect('login.php', ['submitted' => 1]);
         }
     }
@@ -112,7 +117,9 @@ if (is_post()) {
 if (is_post() && is_ajax()) {
     json_response(['ok' => false, 'message' => $loginError ?: implode(' ', $regErrors)], 422);
 }
-$submitted = get_str('submitted') === '1';
+$submitted = get_str('submitted') === '1' && isset($_SESSION['signup_result']);
+$emailFailed = $submitted && !$_SESSION['signup_result']['emailSent'];
+unset($_SESSION['signup_result']);
 gate_header($tab === 'register' ? 'Create account' : 'Sign in');
 ?>
 <?php $popup = false; require APP_ROOT . '/includes/partials/customer-auth.php'; ?>
