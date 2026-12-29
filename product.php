@@ -152,12 +152,13 @@ require __DIR__ . '/includes/header.php';
         <strong><?= e(money((int)$p['price'], true)) ?></strong>
         <?php if ($off > 0): ?><span class="save">−<?= $off ?>%</span><?php endif; ?>
       </div>
-      <?php if (($vtText = value_tiers_text()) !== ''): ?><p class="offer-line"><?= icon('percent') ?> <?= e($vtText) ?></p><?php endif; ?>
 
       <?php else: ?>
         <?= price_enquiry($p) ?>
         <p class="fine">Wholesale prices are available to approved customers.</p>
       <?php endif; ?>
+
+      <?php if (($vtText = value_tiers_text()) !== ''): ?><p class="offer-line"><?= icon('percent') ?> <?= e($vtText) ?></p><?php endif; ?>
 
       <?php if ($descBullets): ?>
         <ul class="feature-list"><?php foreach ($descBullets as $b): ?><li><?= icon('check') ?> <?= e($b) ?></li><?php endforeach; ?></ul>
