@@ -425,10 +425,6 @@ function send_mail(string $to, string $subject, string $body, ?string $replyTo =
         $path = dirname(APP_ROOT, 2) . '/.business-smtp-password';
         if (@is_file($path)) {
             $password = rtrim((string)@file_get_contents($path), "\r\n");
-            if ($password === '') {
-                error_log('Mail: SMTP password file unreadable or empty.');
-                return false;
-            }
         }
     }
     if ($password) {

@@ -55,6 +55,21 @@ jobs:
             --exclude '/start-server.command' \
             ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH"
 
+      - name: Prepare private SMTP file without overwriting credentials
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" 'set -eu
+            cd domains/gurajoparis.com
+            file=.business-smtp-password
+            test ! -L "$file"
+            if [ ! -e "$file" ]; then
+              umask 077
+              set -C
+              : > "$file"
+            fi
+            test -f "$file"
+            chmod 600 "$file"
+            test "$(stat -c %a "$file")" = 600'
+
       - name: Check the live site responds
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' https://business.gurajoparis.com/login.php)
